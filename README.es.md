@@ -31,7 +31,7 @@ Sin salir de OpenCode. Sin abrir otras pestañas. Sin copiar tokens al renderer.
 
 ![Subs Usage demo](docs/media/subs-usage-demo.gif)
 
-<p align="center"><sub><a href="docs/media/subs-usage-demo.mp4">Ver la demostración de 22 segundos con sonido (MP4)</a></sub></p>
+<p align="center"><sub><a href="docs/media/subs-usage-demo.mp4">Ver la demostración de 25 segundos con sonido (MP4)</a></sub></p>
 
 <p align="center"><sub>Demo grabada con datos sintéticos de ejemplo, sin credenciales reales.</sub></p>
 

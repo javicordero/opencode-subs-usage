@@ -31,7 +31,7 @@ Without leaving OpenCode. Without opening other tabs. Without copying tokens int
 
 ![Subs Usage demo](docs/media/subs-usage-demo.gif)
 
-<p align="center"><sub><a href="docs/media/subs-usage-demo.mp4">Watch the 22-second demo with sound (MP4)</a></sub></p>
+<p align="center"><sub><a href="docs/media/subs-usage-demo.mp4">Watch the 25-second demo with sound (MP4)</a></sub></p>
 
 <p align="center"><sub>Demo recorded with synthetic sample data, no real credentials.</sub></p>
 
