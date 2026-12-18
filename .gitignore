@@ -1,0 +1,36 @@
+node_modules
+dist
+.port-v2-work/
+*.log
+coverage
+.DS_Store
+
+# Local secrets and throwaway files
+.env
+.env.*
+*.key
+*.pem
+*.bak
+*.bak-*
+*.orig
+
+# Local validation notes (personal paths, not part of the product)
+docs/VALIDATION-READY.md
+
+*.zip
+*.tsbuildinfo
+Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+
+# Local databases / credentials must never be committed
+*.db
+*.db-*
+opencode.db*
+*.sqlite
+*.sqlite*
+auth.json
+*.tmp
+*.swp

@@ -1,0 +1,12 @@
+#:schema ../../types/plugin.schema.json
+# Manifest for the Psychoscript GUI half (OpenCode plugin contract 1.21).
+# The package name in ../../package.json and the server id in ../../src/constants.js must match
+# this id (test/contract.test.js checks it).
+id = "opencode-subs-usage"
+name = "Subs Usage"
+version = "0.2.0"
+contract = "1.21"
+description = "Subs Usage: quota usage in the session header for OpenAI, OpenCode Go, Claude, Gemini and GitHub Copilot, with hover popovers fed by a server RPC"
+entry = "init.js"
+capabilities = ["server-write"]
+license = "MIT"
