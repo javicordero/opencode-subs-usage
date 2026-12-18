@@ -171,6 +171,48 @@ test("header keeps unavailable OpenAI neutral and non-critical", () => {
   assert.equal(openaiNodes.some((n) => n.props && n.props.fill === "status-danger"), false);
 });
 
+test("header marks stale providers with an aged ring, warning dot and stale aria label", () => {
+  const ui = makeUi();
+  const format = createFormatter(makeI18n("en"));
+  const renderHeader = createHeaderRenderer({ ui, format, onHover: () => {}, onPress: () => {}, onKey: () => {} });
+  const snapshot = {
+    schema: 1,
+    fetchedAt: NOW_ISO,
+    stale: true,
+    providers: [
+      providerFixture("openai", {
+        stale: true,
+        windows: [{ key: "weekly", label: "Weekly", remainingPercent: 22, usedPercent: 78, resetsAt: FUTURE(72), limited: false, severity: "warning" }],
+      }),
+      providerFixture("opencode-go", {
+        windows: [{ key: "fiveHour", label: "5h", remainingPercent: 8, usedPercent: 92, resetsAt: FUTURE(1), limited: false, severity: "critical" }],
+      }),
+    ],
+  };
+  const root = renderHeader({ view, props: {}, state: { snapshot, phase: "ready", errorCode: null } });
+  const [staleNode, freshNode] = root.children;
+  assert.match(staleNode.props.label, /OpenAI quota: 22% remaining \(last known data\)/);
+  assert.doesNotMatch(freshNode.props.label, /last known data/);
+  const staleRing = allNodes(staleNode).find((n) => n.type === "progressCircle");
+  const freshRing = allNodes(freshNode).find((n) => n.type === "progressCircle");
+  assert.equal(staleRing.props.opacity, 0.65);
+  assert.equal(freshRing.props.opacity, undefined);
+  const staleDot = allNodes(staleNode).find((n) => n.props && n.props.key === "subs-usage-openai-anchor-stale");
+  assert.ok(staleDot);
+  assert.equal(staleDot.props.fill, "status-warning");
+  assert.deepEqual(staleDot.props.pin, { right: 0, bottom: 0 });
+  assert.equal(allNodes(freshNode).some((n) => n.props && n.props.fill === "status-warning"), false);
+
+  const esRoot = createHeaderRenderer({
+    ui,
+    format: createFormatter(makeI18n("es")),
+    onHover: () => {},
+    onPress: () => {},
+    onKey: () => {},
+  })({ view, props: {}, state: { snapshot, phase: "ready", errorCode: null } });
+  assert.match(esRoot.children[0].props.label, /22% restante \(últimos datos conocidos\)/);
+});
+
 test("popover renders window rows, bars, resets segments and the OpenAI unavailable link", () => {
   const ui = makeUi();
   const format = createFormatter(makeI18n("en"));
@@ -512,6 +554,46 @@ test("controller hover opens the right popover and deferred close is cancelled i
   assert.equal(popover.calls.at(-1).op, "open");
   controller.handleKey("openai", { kind: "key-down", keyName: "Enter" });
   assert.equal(popover.calls.at(-1).op, "close");
+});
+
+test("controller requests a non-forced refresh whenever the popover opens", async () => {
+  const scheduler = makeScheduler();
+  const popover = makeFakePopover();
+  const calls = [];
+  const controller = createController({
+    Server: {
+      async RpcAsync(id, method, input) {
+        calls.push({ id, method, input });
+        return rpcOk();
+      },
+    },
+    Popover: popover,
+    task: scheduler,
+    changed: makeSignal(),
+    popoverChanged: makeSignal(),
+  });
+  controller.start();
+  await scheduler.spawned[0];
+  assert.deepEqual(calls, [{ id: "subs-usage", method: "get", input: { refresh: false } }]);
+
+  controller.handleHover("opencode-go", { kind: "hover", entered: true });
+  await scheduler.spawned.at(-1);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[1].input, { refresh: false });
+
+  // Re-entering the ring while the popover is already open does not re-request.
+  controller.handleHover("opencode-go", { kind: "hover", entered: true });
+  await Promise.resolve();
+  assert.equal(calls.length, 2);
+
+  // Closing and reopening by click requests another non-forced refresh.
+  controller.handlePress("opencode-go");
+  assert.equal(controller.getOpenProviderId(), null);
+  controller.handlePress("opencode-go");
+  await scheduler.spawned.at(-1);
+  assert.equal(calls.length, 3);
+  assert.deepEqual(calls[2].input, { refresh: false });
+  controller.dispose();
 });
 
 test("controller handles host-side popover close without orphan ticks or closing foreign popovers", async () => {

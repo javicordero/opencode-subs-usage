@@ -108,6 +108,7 @@ function buildRingModel(provider, phase) {
     };
   }
   if (provider.status === "ok") {
+    const stale = provider.stale === true;
     const worst = worstWindow(provider);
     if (!worst) {
       return {
@@ -118,6 +119,7 @@ function buildRingModel(provider, phase) {
         critical: false,
         status: "ok",
         noWindows: true,
+        stale,
       };
     }
     const severity = providerSeverity(provider);
@@ -129,6 +131,7 @@ function buildRingModel(provider, phase) {
       critical: severity === "critical",
       status: "ok",
       worstKey: worst.key,
+      stale,
     };
   }
   return {
@@ -138,6 +141,7 @@ function buildRingModel(provider, phase) {
     iconColor: provider.status === "error" ? "icon-weak" : "icon-weaker",
     critical: false,
     status: provider.status || "unavailable",
+    stale: false,
   };
 }
 

@@ -44,7 +44,13 @@ test("every server reason code and GUI error code has copy", () => {
 });
 
 test("static translation keys used in the GUI exist in both catalogs", () => {
-  const files = ["gui/init.js", "gui/src/format.js", "gui/src/header.js", "gui/src/popover.js"];
+  const files = [
+    "gui/init.js",
+    "gui/src/format.js",
+    "gui/src/header.js",
+    "gui/src/popover.js",
+    "gui/src/settings.js",
+  ];
   const used = new Set();
   for (const rel of files) {
     const text = readFileSync(join(ROOT, rel), "utf8");
@@ -56,6 +62,15 @@ test("static translation keys used in the GUI exist in both catalogs", () => {
     if (key.endsWith(".")) continue; // dynamic prefix checked below
     assert.ok(key in en, "used key missing in en: " + key);
     assert.ok(key in es, "used key missing in es: " + key);
+  }
+  const reasons = [
+    "check", "download", "deps", "checksum", "archive", "duplicate", "tooLarge",
+    "manifest", "payload", "unsupported", "notInstalled", "backup", "install",
+    "restore", "unexpected", "unknown",
+  ];
+  for (const reason of reasons) {
+    assert.ok("settings.updates.reason." + reason in en, "missing en update reason " + reason);
+    assert.ok("settings.updates.reason." + reason in es, "missing es update reason " + reason);
   }
   for (const key of [
     "aria.openai",

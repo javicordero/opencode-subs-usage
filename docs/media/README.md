@@ -4,6 +4,7 @@ Estado: **demo en vídeo generada y verificada** (2026-12-18).
 
 | Fichero | Formato | Duración | Resolución | Tamaño |
 | --- | --- | --- | --- | --- |
+| `subs-usage-demo.gif` | GIF animado, 12 fps, bucle infinito, sin audio | 25,0 s (300 fotogramas) | 960×540 | 2,65 MB (2,53 MiB) |
 | `subs-usage-demo.mp4` | MP4 H.264 High (yuv420p, 30 fps) + AAC LC 48 kHz estéreo 192 kbps | 25,0 s | 1920×1080 | 2,11 MB (2,02 MiB) |
 | `subs-usage-demo-poster.png` | PNG (fotograma en t=4,9 s) | — | 1920×1080 | 267 KB (261 KiB) |
 
@@ -51,7 +52,8 @@ real ni credenciales:
   sombra, decoración orbital de intro/outro, overlay ASS (marca, capítulos, progreso, subtítulos en
   inglés, cursor vectorial, pulsos, tarjetas de intro/outro), corte limpio de tema con cursor
   continuo y audio WAV sintetizado.
-- MP4: H.264 High CRF 17 + AAC 192 kbps (`volume=-5dB`); póster: fotograma t=4,9 s.
+- MP4: H.264 High CRF 17 + AAC 192 kbps (`volume=-5dB`); GIF: `palettegen` 256 colores +
+  `paletteuse` bayer 2, 960×540 @12 fps; póster: fotograma t=4,9 s.
 
 Los scripts de captura, montaje y audio (`capture_clips.py`, `build_visuals.py`,
 `render_video.py`, `make_final.sh`) y el fixture `mock-subs-usage` se conservan únicamente
@@ -59,5 +61,6 @@ en un directorio temporal fuera del repositorio; por tanto la generación no es 
 directamente desde este árbol.
 
 Verificado con `ffprobe`/`ffmpeg`: duración 25,000 s, H.264+AAC, sin segmentos negros
-(`blackdetect`), audio audible sin clipping y revisión visual de contact sheets, de cada
-proveedor y de las tarjetas de intro/outro.
+(`blackdetect`), audio audible sin clipping, GIF en bucle infinito (300 fotogramas; 25 muestras
+de 1 s, todas distintas) y revisión visual de contact sheets, de cada proveedor y de las tarjetas
+de intro/outro.

@@ -36,7 +36,7 @@ contra `types/opencode.d.ts`. La configuración OpenAI y sus límites están en
   aislado (sin `OPENCODE_SERVER_URL`/`OPENCODE_SERVER_PASSWORD`/`OPENCODE_CONFIG_DIR` heredados);
   comprueba presencia y **orden relativo** (`openai.x < go.x < context.x`) de
   `subs-usage-openai-anchor`, `subs-usage-go-anchor` y `session-header-context`, y ausencia de
-  iconos rechazados. En la versión 0.2.0 se mantiene el placeholder neutro de los dos anillos base
+  iconos rechazados. En la versión 1.0.0 se mantiene el placeholder neutro de los dos anillos base
   antes del primer snapshot; con snapshot real solo se pintan los proveedores conectados (o el
   anillo idle si no hay ninguno).
 
@@ -121,7 +121,7 @@ Con el mismo servidor aislado y una sesión creada con `POST /api/session`:
     `script-leave`).
   - moverse desde el anillo al interior del popover lo mantuvo abierto (`script-inside`).
 
-## Verificación de proveedores nuevos (0.2.0)
+## Verificación de proveedores nuevos (1.0.0)
 
 - `npm run check` en el worktree `feat/official-icons-subscriptions`: 80 tests, 0 fallos.
 - Inspección read-only de cadenas del binario `opencode-cli` dev-1481: integraciones nativas

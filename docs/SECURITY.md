@@ -28,11 +28,17 @@
   caducado** según la política de OpenCode. El plugin no rota tokens por su cuenta, pero no afirma
   que `resolve` no provoque refrescos: los limita con TTL de 60 s y single-flight por proceso. No
   hay coordinación entre varias ventanas/procesos del servidor.
-- **Renderer / GUI (`Rune`)**: solo recibe el DTO saneado por `Server.RpcAsync("subs-usage", "get",
-  ...)`. No usa `Secrets`, `Http.FetchAsync`, `Process`, `/api/credential` ni `Server.RequestAsync`.
-  No tiene forma de pedir el token ni el `accountID`.
-- **Capabilities**: `gui/plugin.toml` declara solo `server-write` (la mínima para `RpcAsync`).
-  `secrets`, `network`, `process`, `workspace-write`, etc. no se piden.
+- **Renderer / GUI (`Rune`)**: los datos de cuota solo llegan por el DTO saneado de
+  `Server.RpcAsync("subs-usage", "get", ...)`. No usa `Secrets`, `/api/credential` ni
+  `Server.RequestAsync`, y no tiene forma de pedir el token ni el `accountID`. `Http.FetchAsync` y
+  `Process` quedan limitados al actualizador in-app (`gui/src/updates.js`,
+  `gui/src/update-flow.js`, `gui/src/update-io.js`) y solo se ejecutan bajo demanda desde la fila
+  «Buscar actualizaciones»; nunca al arrancar. `test/contract.test.js` prohíbe `Http.FetchAsync` en
+  el resto de módulos GUI y exige las URLs fijas de GitHub.
+- **Capabilities**: `gui/plugin.toml` declara `["server-write", "network", "process"]`. `server-write`
+  es la mínima para `RpcAsync`; `network` cubre únicamente la comprobación manual de versión y la
+  descarga fija de la release; `process` cubre únicamente los comandos locales del actualizador en
+  Linux (hash, unzip, backup, instalador). No se piden `secrets`, `workspace-write`, etc.
 
 ## Credenciales y tokens
 
@@ -99,8 +105,14 @@
   `https://oauth2.googleapis.com/token` solo la usa el host (el plugin no refresca tokens). No se
   construyen URLs desde datos de credenciales (salvo cabeceras); no hay SSRF hacia servidores
   arbitrarios ni hosts configurables por la credencial (Copilot solo `api.github.com`; sin GHE).
-- La GUI solo abre en el navegador la URL fija `https://chatgpt.com/settings/usage` mediante
-  `System.OpenExternal`, comprobando igualdad exacta.
+- Actualizador in-app (solo manual): un GET de texto acotado (timeout 5 s, máx. 4096 bytes) a
+  `https://raw.githubusercontent.com/javicordero/opencode-subs-usage/main/package.json`; descarga
+  con timeout 60 s a las URLs fijas
+  `https://github.com/javicordero/opencode-subs-usage/releases/latest/download/opencode-subs-usage.zip`
+  y `.../SHA256SUMS` (zip ≤ 64 MiB, sums ≤ 4 KiB). No hay URLs configurables ni se construyen desde
+  datos del usuario. La GUI solo abre en el navegador `https://chatgpt.com/settings/usage`
+  (igualdad exacta) y las notas de la release si la URL empieza por
+  `https://github.com/javicordero/opencode-subs-usage/releases/`; no abre enlaces arbitrarios.
 - Errores 401/403/429/5xx/timeout se convierten en códigos. El último dato bueno se conserva como
   `stale` **solo** en errores transitorios (red, timeout, 5xx/408/425, 429). Errores de
   autenticación/permiso (401/403), peticiones rechazadas no reintentables (`*-request-rejected`),
@@ -124,16 +136,30 @@
   `fill-opacity`; los de Anthropic/Gemini/Copilot usan paths públicos de Simple Icons adaptados.
   Son marcas de sus titulares usadas solo para identificar los servicios; fuentes y recorte en
   [PROVIDERS.md](PROVIDERS.md).
+- La fila de actualización (`gui/src/settings.js`) solo muestra textos i18n y rutas/estado del flujo;
+  no pinta cuerpos de error ni stderr de procesos (los fallos se reducen a códigos de motivo). Las
+  acciones se lanzan en `task.spawn` y nunca durante el render. `openUpdateUrl` valida el prefijo de
+  releases antes de llamar a `System.OpenExternal`.
 
 ## Confianza y suministro
 
 - Rune pide «Enable plugin "Subs Usage"?» y liga el consentimiento al SHA-256 de `gui/`. No hay
-  autoactualización ni ejecución silenciosa. `package.json` es `private: true`; no se ha publicado
-  en npm/GitHub.
+  autoactualización ni ejecución silenciosa al arrancar. `package.json` es `private: true`; no se ha
+  publicado en npm/GitHub.
+- **Actualizador manual verificado**: al pulsar Comprobar/Descargar se exige confirmación explícita
+  en `ready` antes de instalar. Se valida el SHA-256 contra `SHA256SUMS`, se rechazan entradas
+  duplicadas, traversal, rutas absolutas/backslash, symlinks y árboles > 256 MiB, se extrae a una
+  carpeta temporal propia y se exige que `gui/plugin.toml` tenga el id y la versión esperados y que
+  estén los ficheros/directorios obligatorios. Antes de sustituir la carpeta se hace `cp -a` a un
+  backup en `<App.PluginDataDir()>/backups/`; si el instalador falla se restaura (y si
+  la restauración falla se conserva la ruta del backup). Solo está habilitado en Linux y el
+  instalador extraído se ejecuta con `--source <stage> --data <configRoot> --force --apply`, sin
+  elevar privilegios. No hay firma separada del hash: la integridad depende de HTTPS/GitHub.
 - `scripts/install.sh` es dry-run por defecto, no eleva privilegios, valida rutas (sin `..` fuera
   del destino, sin seguir symlinks) y solo modifica `<config>/plugins/<id>`.
 - `scripts/pack.py` verifica el set de ficheros y excluye tests/docs/types/node_modules; el zip es
-  determinista.
+  determinista. Con `--fixed-name` publica `opencode-subs-usage.zip` y `SHA256SUMS`, que es lo que
+  espera el actualizador.
 
 ## Pruebas de seguridad incluidas
 
@@ -152,10 +178,17 @@
   iconos centralizados en cabecera y popover, ventana `daily`, proveedor opcional ausente, popover,
   hover/cierre diferido, `Popover.IsOpen`/limpieza de tick, cierre en `dispose`, enlaces y estados
   sin datos.
-- `test/contract.test.js`: la GUI no usa `/api/credential`, `Secrets`, `Http.FetchAsync` ni
-  `RequestAsync`; el servidor no imprime logs ni usa `/api/credential`; iconos sin scripts/href;
+- `test/updates.test.js`, `test/update-flow.test.js`, `test/update-io.test.js` y
+  `test/settings.test.js`: URL fijas y GET acotado, versión sincronizada con el manifiesto,
+  comparación semver, todas las fases/fallos del flujo sin red ni proceso reales, rechazo de
+  archivos inseguros, backup/restore, plataforma no Linux, comando `--apply`, resolución de la raíz
+  de configuración, y render de la fila/botones con mocks.
+- `test/contract.test.js`: la GUI no usa `/api/credential`, `Secrets` ni `RequestAsync`; solo los
+  módulos del actualizador usan `Http.FetchAsync` y con las URLs fijas de GitHub; capabilities
+  declaradas; el servidor no imprime logs ni usa `/api/credential`; iconos sin scripts/href;
   `.gitignore` excluye `*.db`, `*.sqlite*`, `auth.json` y `opencode.db*`.
-- `test/i18n.test.js`: todos los códigos de motivo tienen copy; no se muestran claves crudas.
+- `test/i18n.test.js`: todos los códigos de motivo (incluidos los del actualizador) tienen copy; no
+  se muestran claves crudas.
 
 ## Qué no cubre
 

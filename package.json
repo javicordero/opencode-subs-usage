@@ -1,6 +1,6 @@
 {
   "name": "opencode-subs-usage",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Subs Usage: quota usage in the OpenCode Desktop / Rune session header (OpenAI, OpenCode Go, Claude, Gemini and GitHub Copilot) with a server-side RPC that keeps credentials off the renderer.",
   "type": "module",

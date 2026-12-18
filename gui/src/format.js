@@ -159,8 +159,10 @@ function createFormatter(I18n) {
   function statusLabel(model) {
     if (!model) return t("aria.unavailable");
     if (model.status === "ok") {
-      if (model.noWindows) return t("aria.ok");
-      return t("aria.remaining", { percent: number(model.percentage, 1) });
+      const status = model.noWindows
+        ? t("aria.ok")
+        : t("aria.remaining", { percent: number(model.percentage, 1) });
+      return model.stale ? t("aria.stale", { status }) : status;
     }
     if (model.status === "loading") return t("aria.loading");
     if (model.status === "error") return t("aria.error");

@@ -2,7 +2,7 @@
 // (test/contract.test.js checks the version and ids).
 export const PACKAGE_NAME = "opencode-subs-usage";
 export const SERVER_PLUGIN_ID = "opencode-subs-usage";
-export const PLUGIN_VERSION = "0.2.0";
+export const PLUGIN_VERSION = "1.0.0";
 export const RPC_ID = "subs-usage";
 export const DTO_SCHEMA_VERSION = 1;
 

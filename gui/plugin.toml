@@ -4,9 +4,12 @@
 # this id (test/contract.test.js checks it).
 id = "opencode-subs-usage"
 name = "Subs Usage"
-version = "0.2.0"
+version = "1.0.0"
 contract = "1.21"
 description = "Subs Usage: quota usage in the session header for OpenAI, OpenCode Go, Claude, Gemini and GitHub Copilot, with hover popovers fed by a server RPC"
 entry = "init.js"
-capabilities = ["server-write"]
+# server-write: Server.RpcAsync to the server half.
+# network: only the manual update check and the verified release download (never at startup).
+# process: the update row's local sha256/unzip/backup/install commands (Linux only).
+capabilities = ["server-write", "network", "process"]
 license = "MIT"

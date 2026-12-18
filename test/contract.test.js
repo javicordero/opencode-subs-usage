@@ -37,7 +37,7 @@ test("package.json, plugin.toml and constants agree", () => {
   assert.equal(manifestValue(toml, "version"), pkg.version);
   assert.equal(manifestValue(toml, "contract"), "1.21");
   assert.equal(manifestValue(toml, "entry"), "init.js");
-  assert.match(toml, /capabilities\s*=\s*\[\s*"server-write"\s*\]/);
+  assert.match(toml, /capabilities\s*=\s*\[\s*"server-write"\s*,\s*"network"\s*,\s*"process"\s*\]/);
   const guiPkg = JSON.parse(read("gui/package.json"));
   assert.equal(guiPkg.type, "commonjs");
 });
@@ -46,10 +46,9 @@ test("GUI only calls host services and ui.* nodes present in the contract declar
   const dts = read("types/opencode.d.ts");
   const services = new Set();
   for (const match of dts.matchAll(/GetService\(name: "([A-Za-z0-9]+)"\)/g)) services.add(match[1]);
-  assert.ok(services.has("Server"));
-  assert.ok(services.has("Popover"));
-  assert.ok(services.has("I18n"));
-  assert.ok(services.has("System"));
+  for (const name of ["Server", "Popover", "I18n", "System", "App", "Http", "Process", "Layout"]) {
+    assert.ok(services.has(name), "contract missing GetService(" + name + ")");
+  }
 
   const libStart = dts.indexOf("interface UiLibrary");
   const libEnd = dts.indexOf("\n}", libStart);
@@ -76,20 +75,52 @@ test("GUI only calls host services and ui.* nodes present in the contract declar
       }
     }
   }
+  // settings.js receives the ui library as a parameter, so check its nodes too.
+  const settingsUi = read("gui/src/settings.js");
+  for (const match of settingsUi.matchAll(/\bui\.([a-zA-Z]+)\(/g)) {
+    assert.ok(nodes.has(match[1]), "gui/src/settings.js uses unknown ui." + match[1]);
+  }
+  for (const required of ["settingsRow", "settingsList", "button"]) {
+    assert.ok(nodes.has(required), "contract missing ui." + required);
+  }
 });
 
 test("GUI does not read credentials, secrets or raw server responses", () => {
   const files = ["gui/init.js"].concat(
     readdirSync(join(ROOT, "gui", "src")).filter((f) => f.endsWith(".js")).map((f) => "gui/src/" + f)
   );
+  // Only the on-demand updater may use Http, and only the two hardcoded GitHub URLs for the
+  // version check and the fixed release assets.
+  const updaters = new Set(["gui/src/updates.js", "gui/src/update-flow.js"]);
   for (const rel of files) {
     const text = read(rel);
     assert.equal(text.includes("/api/credential"), false, rel + " must not call credential API");
     assert.equal(text.includes("GetService(\"Secrets\")"), false, rel + " must not use Secrets");
-    assert.equal(text.includes("Http.FetchAsync"), false, rel + " must not fetch directly");
+    if (!updaters.has(rel)) {
+      assert.equal(text.includes("Http.FetchAsync"), false, rel + " must not fetch directly");
+    }
     assert.equal(text.includes("RequestAsync("), false, rel + " must use RpcAsync only");
   }
+  const updater = read("gui/src/updates.js");
+  assert.match(
+    updater,
+    /const PACKAGE_URL = "https:\/\/raw\.githubusercontent\.com\/javicordero\/opencode-subs-usage\/main\/package\.json"/
+  );
+  assert.match(
+    updater,
+    /const DOWNLOAD_URL = "https:\/\/github\.com\/javicordero\/opencode-subs-usage\/releases\/latest\/download\/opencode-subs-usage\.zip"/
+  );
+  assert.match(
+    updater,
+    /const SUMS_URL = "https:\/\/github\.com\/javicordero\/opencode-subs-usage\/releases\/latest\/download\/SHA256SUMS"/
+  );
+  const flow = read("gui/src/update-flow.js");
+  assert.match(flow, /updates\.DOWNLOAD_URL/);
+  assert.match(flow, /updates\.SUMS_URL/);
   const init = read("gui/init.js");
+  assert.match(init, /AddSettingsPage/);
+  assert.match(init, /Layout\.OpenSettings\("subs-usage-settings"\)/);
+  assert.match(init, /startsWith\("https:\/\/github\.com\/javicordero\/opencode-subs-usage\/releases\/"\)/);
   const controller = read("gui/src/controller.js");
   const constants = read("gui/src/constants.js");
   const header = read("gui/src/header.js");

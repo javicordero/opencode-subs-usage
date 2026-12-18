@@ -15,18 +15,21 @@ const RING_OFFSET = Math.round((BOX_SIZE - RING_SIZE) / 2);
 function createHeaderRenderer({ ui, format, onHover, onPress, onKey }) {
   function renderRing(view, state, provider, model) {
     const label = format.t("aria." + provider.id, { status: format.statusLabel(model) });
+    const ringProps = {
+      key: provider.anchorKey + "-ring",
+      percentage: model.percentage,
+      appearance: "indicator",
+      size: RING_SIZE,
+      strokeWidth: 2,
+      track: "surface-4",
+      overlay: "surface-press",
+      progress: model.color,
+      pin: { left: RING_OFFSET, top: RING_OFFSET },
+    };
+    // Stale data keeps the last known percentage but looks visibly aged and carries an amber dot.
+    if (model.stale) ringProps.opacity = 0.65;
     const children = [
-      ui.progressCircle({
-        key: provider.anchorKey + "-ring",
-        percentage: model.percentage,
-        appearance: "indicator",
-        size: RING_SIZE,
-        strokeWidth: 2,
-        track: "surface-4",
-        overlay: "surface-press",
-        progress: model.color,
-        pin: { left: RING_OFFSET, top: RING_OFFSET },
-      }),
+      ui.progressCircle(ringProps),
       ui.icon(provider.icon, {
         key: provider.anchorKey + "-icon",
         size: ICON_SIZE,
@@ -44,6 +47,18 @@ function createHeaderRenderer({ ui, format, onHover, onPress, onKey }) {
         border: "bg-base",
         borderWidth: 1,
         pin: { right: 0, top: 0 },
+      }));
+    }
+    if (model.stale) {
+      children.push(ui.box({
+        key: provider.anchorKey + "-stale",
+        w: 5,
+        h: 5,
+        radius: 999,
+        fill: "status-warning",
+        border: "bg-base",
+        borderWidth: 1,
+        pin: { right: 0, bottom: 0 },
       }));
     }
     return ui.frame({

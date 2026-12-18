@@ -123,7 +123,7 @@ viven en el servidor.
   2. `POST https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota` con
      `{ project }` si `loadCodeAssist` devolvió `cloudaicompanionProject`, o `{}` si no.
   Ambos con `Authorization: Bearer <access>`, `Content-Type: application/json` y
-  `User-Agent: opencode-subs-usage/0.2.0`.
+  `User-Agent: opencode-subs-usage/1.0.0`.
 - **Formato y ventana**: `retrieveUserQuota` devuelve `buckets` con `modelId`,
   `tokenType`, `remainingFraction` (0..1), `resetTime` y `remainingAmount` opcional. Se ignoran los
   buckets sin `modelId` o con fracción inválida. Como Gemini CLI, se agrupan por tier de calidad

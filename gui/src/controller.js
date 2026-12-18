@@ -284,9 +284,11 @@ function createController(options) {
         // Re-hovered/triggered while fading out: tween back open instead of reopening.
         startEnter(popoverProgress);
         if (!tickTimer) startTick();
+        refresh(false, "open");
       } else if (popoverPhase === "closed") {
         startEnter(0);
         if (!tickTimer) startTick();
+        refresh(false, "open");
       } else if (!tickTimer) startTick();
       return;
     }
@@ -315,6 +317,9 @@ function createController(options) {
       openProviderId = providerId;
       startEnter(0);
       startTick();
+      // Opening the popover asks for a non-forced refresh: the server TTL cache and single-flight
+      // absorb it when data is still fresh, and opt-in providers keep their own 5 min interval.
+      refresh(false, "open");
     } catch {
       openProviderId = null;
       popoverPhase = "closed";

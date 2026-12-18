@@ -6,6 +6,9 @@ const { createFormatter } = require("./src/format");
 const { createHeaderRenderer } = require("./src/header");
 const { createPopoverRenderer } = require("./src/popover");
 const { createController } = require("./src/controller");
+const { createSettingsRenderer } = require("./src/settings");
+const { createUpdateFlow } = require("./src/update-flow");
+const { createUpdateIo } = require("./src/update-io");
 const { popoverMemoKey, headerMemoKey } = require("./src/model");
 const { PROVIDERS, POPOVER_IDS, POPOVER_WIDTH } = require("./src/constants");
 
@@ -23,6 +26,15 @@ module.exports = plugin.defineWindow((ctx) => {
   const changed = ctx.CreateSignal();
   const popoverChanged = ctx.CreateSignal();
   const format = createFormatter(I18n);
+  let settingsRev = 0;
+  const refreshSettings = () => {
+    settingsRev += 1;
+    try {
+      changed.Fire();
+    } catch {
+      // A redraw that cannot fire leaves the update row as it is.
+    }
+  };
   const now = () => {
     try {
       if (System && typeof System.Now === "function") return System.Now();
@@ -55,6 +67,39 @@ module.exports = plugin.defineWindow((ctx) => {
       // ignore
     }
   };
+
+  const openUpdateUrl = (href) => {
+    if (typeof href !== "string" || !href.startsWith("https://github.com/javicordero/opencode-subs-usage/releases/")) return;
+    try {
+      if (System && typeof System.OpenExternal === "function") System.OpenExternal(href);
+    } catch {
+      // ignore
+    }
+  };
+
+  // One update flow per window, idle until the settings row's Check button runs. Nothing runs at
+  // load, and the host services are optional so a fixture without them still loads the rings.
+  let App = null;
+  try {
+    App = ctx.GetService("App");
+  } catch {
+    App = null;
+  }
+  const platform = App && typeof App.Platform === "string" ? App.Platform : "";
+  let updateFlow = null;
+  if (App && typeof ctx.AddSettingsPage === "function") {
+    try {
+      updateFlow = createUpdateFlow({
+        Http: ctx.GetService("Http"),
+        io: createUpdateIo({ Process: ctx.GetService("Process"), App }),
+        platform,
+        now,
+        changed: refreshSettings,
+      });
+    } catch {
+      updateFlow = null;
+    }
+  }
 
   const renderHeader = createHeaderRenderer({
     ui,
@@ -98,6 +143,60 @@ module.exports = plugin.defineWindow((ctx) => {
 
   for (const provider of PROVIDERS) {
     registerPopover(provider.id);
+  }
+
+  if (updateFlow) {
+    const settingsRenderer = createSettingsRenderer({
+      ui,
+      format,
+      updateFlow,
+      platform,
+      openUrl: openUpdateUrl,
+      onRefresh: refreshSettings,
+      spawn: typeof task !== "undefined" ? task : null,
+    });
+    ctx.AddSettingsPage({
+      id: "subs-usage-settings",
+      title: format.t("settings.title"),
+      description: format.t("settings.description"),
+      icon: "status",
+      entries: [
+        {
+          id: "subs-usage-settings-updates",
+          title: format.t("settings.updates"),
+          keywords: "update upgrade version release check latest download install backup restart reload trust approve",
+        },
+      ],
+      render: (view) =>
+        view.Memo(
+          "subs-usage-settings-page",
+          [settingsRev, localeVersion(), view && view.dark === true ? "d" : "l"].join(":"),
+          () => settingsRenderer.renderSettings()
+        ),
+    });
+
+    let Layout = null;
+    try {
+      Layout = ctx.GetService("Layout");
+    } catch {
+      Layout = null;
+    }
+    if (Layout && typeof ctx.AddCommand === "function") {
+      ctx.AddCommand({
+        id: "settings",
+        title: format.t("command.settings.title"),
+        description: format.t("command.settings.description"),
+        group: format.t("command.group"),
+        order: 20,
+        run: () => {
+          try {
+            Layout.OpenSettings("subs-usage-settings");
+          } catch {
+            // A settings page that cannot open leaves the palette command harmless.
+          }
+        },
+      });
+    }
   }
 
   ctx.AddSlot({

@@ -170,9 +170,9 @@
   `subs-usage-openai-anchor`, `subs-usage-go-anchor`, `subs-usage-anthropic-anchor`,
   `subs-usage-gemini-anchor` y `subs-usage-copilot-anchor`.
 - La key del paquete/versión está ligada al SHA-256 de `gui/`: cualquier cambio en `gui/*` (como
-  esta versión `0.2.0` con iconos oficiales, nuevo mapeo, popovers y locales) vuelve a pedir
-  «Enable plugin» en Rune. Cambios solo en `src/` los recarga el servidor por watcher sin volver a
-  pedir trust (según el comportamiento observado en dev-1481).
+  esta versión `1.0.0` con iconos oficiales, nuevo mapeo, popovers, locales, página de ajustes y
+  actualizador) vuelve a pedir «Enable plugin» en Rune. Cambios solo en `src/` los recarga el
+  servidor por watcher sin volver a pedir trust (según el comportamiento observado en dev-1481).
 
 ## `session.header` y alcance
 
@@ -185,8 +185,46 @@
   muestra filas `Daily · Pro/Flash/Flash Lite`, Anthropic `Weekly · Fable/Opus/Sonnet` y
   `Monthly · Usage credits`, OpenAI `Monthly · Credit limit` en planes con `spend_control`, y
   Copilot `Monthly · Chat` en Free. No se dibujan anillos concéntricos por ventana.
-- No hay página de ajustes, comando `/quota`, panel ni actualizador in-app: el alcance es cabecera +
-  popover + RPC. El nombre actual es `opencode-subs-usage` / «Subs Usage» (ver README).
+- Hay una página de ajustes **Subs Usage** y un comando de paleta **Ajustes de Subs Usage** /
+  **Subs Usage Settings** que abren la fila **Buscar actualizaciones**; no hay comando `/quota` ni
+  panel de cuota aparte de la cabecera + popover + RPC. Tampoco hay ajuste ni variable de entorno
+  para elegir los proveedores visibles (la lista es fija: `openai`, `opencode-go`, `anthropic`,
+  `gemini`, `github-copilot`); solo se ocultan los no conectados, y los conectados sin datos o con
+  error siguen visibles como anillo neutro. El nombre actual es `opencode-subs-usage` /
+  «Subs Usage» (ver README).
+
+## Actualizador in-app
+
+- La comprobación de versión es **solo manual** (botón Comprobar): no hay comprobación al arrancar
+  ni en segundo plano. Compara la constante `1.0.0` del plugin con el `package.json` publicado en
+  `raw.githubusercontent.com/javicordero/opencode-subs-usage/main/package.json`; si el repositorio no
+  tiene release publicada o no hay red, falla con un motivo neutro.
+- La descarga e instalación integradas solo están implementadas y ofrecidas en **Linux**. En
+  Windows/macOS/otros la fila muestra el aviso de plataforma y solo permite abrir las notas de la
+  release para instalar a mano. No se ha probado en vivo contra una release real de GitHub: la
+  cobertura es con `Http`/`Process` simulados y, en Linux, una prueba de restauración real de
+  permisos con ficheros temporales.
+- La instalación in-app presupone que el plugin está instalado por autodescubrimiento en
+  `${XDG_CONFIG_HOME:-$HOME/.config}/opencode/plugins/opencode-subs-usage` (opción A de
+  [INSTALL.md](INSTALL.md)); si se carga desde otro directorio (opción B), falla con `notInstalled`.
+  Requiere las herramientas estándar `bash`, `base64`, `sha256sum`, `unzip`, `find`, `cp`, `mkdir`,
+  `chmod` y `python3`; si falta alguna falla con `deps` antes de descargar.
+- Integridad: se descargan el zip fijo `opencode-subs-usage.zip` y `SHA256SUMS` de la última
+  release, se comprueba el SHA-256, se rechazan entradas duplicadas, traversal, rutas absolutas o
+  con backslash, symlinks, árbol descomprimido > 256 MiB y manifiesto/versión/ficheros obligatorios
+  incoherentes. No hay firma criptográfica separada: la confianza del hash depende de la misma
+  conexión HTTPS/GitHub desde la que se descargan ambos ficheros. El zip debe incluir
+  `scripts/install.sh` (lo genera `pack.py` con `--fixed-name`). La carpeta temporal de descarga no
+  se limpia automáticamente al terminar.
+- Antes de instalar se copia la carpeta actual en
+  `<App.PluginDataDir()>/backups/<versión>-<timestamp>` (con sufijo `-2`, `-3`… si ya existe); el
+  usuario ve esa ruta en el paso de confirmación. Si el instalador falla se intenta
+  restaurar la copia y se conserva la ruta para recuperación manual si la restauración también
+  falla. La copia no se borra tras una instalación correcta.
+- Tras instalar hay que **reiniciar OpenCode/Rune** y aceptar otra vez **Enable plugin "Subs
+  Usage"?**, porque cambia el hash SHA-256 de `gui/`. El actualizador sustituye `<config>/plugins/
+  opencode-subs-usage` con `scripts/install.sh --force --apply`, que solo toca esa carpeta del
+  plugin y no bases de datos ni credenciales.
 
 ## Credenciales y red
 
@@ -228,7 +266,9 @@
   `auth.json` real en solo lectura y se pasó `OPENCODE_SUBS_USAGE_CODEX_CLI=1`; el directorio
   temporal y los logs de login se borraron al terminar. No se probó en ventana real con
   Wayland/X11, ni en Windows/macOS, ni con la app Rune real del usuario.
-- Los tests unitarios (`node --test`) usan fixtures sintéticos para Go/wham/Codex; no hacen red real.
+- Los tests unitarios (`node --test`) usan fixtures sintéticos para Go/wham/Codex y stubs de
+  `Http`/`Process` para el actualizador; no hacen red real ni ejecutan el instalador real. La prueba
+  de restauración con permisos 555/444 se omite fuera de Linux.
 - La verificación en vivo de Go obtuvo valores reales (por ejemplo 83 %/66 %/39 % restantes en la
   captura) que dependen de la cuenta y del momento; las capturas sintéticas están marcadas como
   tales y se generaron con un paquete mock local, sin credenciales.

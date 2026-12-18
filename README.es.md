@@ -11,7 +11,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/license-MIT-242424?style=flat-square&labelColor=161616"></a>
   <a href="docs/LIMITATIONS.md"><img alt="Linux verificado (Rune headless)" src="https://img.shields.io/badge/platform-Linux%20verificado-242424?style=flat-square&labelColor=161616"></a>
-  <a href="gui/plugin.toml"><img alt="Versión 0.2.0" src="https://img.shields.io/badge/version-0.2.0-242424?style=flat-square&labelColor=161616"></a>
+  <a href="gui/plugin.toml"><img alt="Versión 1.0.0" src="https://img.shields.io/badge/version-1.0.0-242424?style=flat-square&labelColor=161616"></a>
   <a href="gui/plugin.toml"><img alt="Contrato de plugins 1.21" src="https://img.shields.io/badge/contract-1.21-242424?style=flat-square&labelColor=161616"></a>
   <a href="https://x.com/javicordero_dev"><img alt="X: @javicordero_dev" src="https://img.shields.io/badge/X-@javicordero__dev-000000?style=flat-square&logo=x&logoColor=white"></a>
 </p>
@@ -27,7 +27,7 @@ Por eso nace **Subs Usage**: un anillo discreto por cada proveedor conectado en 
 
 Sin salir de OpenCode. Sin abrir otras pestañas. Sin copiar tokens al renderer.
 
-![Anillos y popover de OpenCode Go en la cabecera de sesión](docs/screenshots/session-header-go-popover.png)
+![Subs Usage demo](docs/media/subs-usage-demo.gif)
 
 <p align="center"><sub><a href="docs/media/subs-usage-demo.mp4">Ver la demostración de 25 segundos con sonido (MP4)</a></sub></p>
 
@@ -46,13 +46,14 @@ Sin salir de OpenCode. Sin abrir otras pestañas. Sin copiar tokens al renderer.
 ## Características
 
 - **Anillos por proveedor en `session.header`** — Un anillo de 24×24 con el icono de cada proveedor conectado, colocado antes del indicador de contexto nativo del host (slot `order: 9`; el contexto ocupa `order: 10` en dev-1481). Los proveedores no conectados se ocultan; si no hay ninguno visible se muestra un anillo neutro discreto (`aria.noProviders`).
-- **Estados de un vistazo** — Verde (sano, > 30 % restante), ámbar (aviso, ≤ 30 %), rojo (crítico, ≤ 10 % o ventana limitada) y gris neutro (cargando, sin datos, no disponible o error). En estado crítico o limitado aparece además un punto rojo superpuesto en el anillo.
+- **Estados de un vistazo** — Verde (sano, > 30 % restante), ámbar (aviso, ≤ 30 %), rojo (crítico, ≤ 10 % o ventana limitada) y gris neutro (cargando, sin datos, no disponible o error). En estado crítico o limitado aparece además un punto rojo superpuesto en el anillo. Los datos obsoletos conservan su porcentaje, pero el anillo se atenúa, lleva un punto ámbar y su etiqueta accesible indica «(últimos datos conocidos)».
 - **Popover de detalle** — Una fila por ventana (`5h`, `Daily`/`Diario`, `Weekly`/`Semanal`, `Monthly`/`Mensual`, y variantes con scope como `Diario · Pro`, `Semanal · Opus` o `Mensual · Créditos de uso`) con porcentaje restante, barra de severidad y `Resets in …`/`Se reinicia en …`, además de `Updated …`/`Actualizado …` o el aviso de datos obsoletos. En OpenAI puede aparecer la fila `Resets`/`Reinicios` con créditos de reinicio disponibles y sus expiraciones.
 - **Proveedores soportados** — OpenAI/ChatGPT, OpenCode Go, Claude (Anthropic), Gemini (Google) y GitHub Copilot. Ver la tabla de proveedores más abajo.
 - **Sin fondos ni CSS propios** — La UI usa solo nodos `@opencode/ui` y tokens semánticos del tema, así que respeta el tema claro/oscuro del host. El popover se pinta sobre `surface-1` opaco, con borde y sombra del tema.
 - **Animación de apertura y cierre** — El popover entra en ~160 ms y sale en ~140 ms (fundido + desplazamiento vertical de 4 pt). Con `reduce-motion` se mantiene el fundido sin desplazamiento. Al cerrar el host (Escape/scrim) el desmontaje es inmediato y los temporizadores se limpian.
 - **Privacidad por diseño** — Las credenciales y las peticiones de red viven solo en el servidor; la GUI únicamente recibe un DTO saneado por el RPC `subs-usage`. Ver [Seguridad y privacidad](#seguridad-y-privacidad).
-- **Caché y robustez** — Snapshot con TTL de 60 s y single-flight; proveedores opt-in con caché propia de 5 min y backoff de 429 acotado a 5–60 min (respeta `Retry-After` dentro del rango); último dato bueno (`stale`) solo ante errores transitorios; refresco periódico solo con la ventana enfocada y reintentos con backoff si el RPC aún no está disponible.
+- **Caché y robustez** — Snapshot con TTL de 60 s y single-flight; proveedores opt-in con caché propia de 5 min y backoff de 429 acotado a 5–60 min (respeta `Retry-After` dentro del rango); último dato bueno (`stale`) solo ante errores transitorios; refresco periódico solo con la ventana enfocada, refresco no forzado al abrir un popover (sigue aplicando el TTL) y reintentos con backoff si el RPC aún no está disponible.
+- **Comprobación de actualizaciones in-app** — Página de ajustes **Subs Usage** (y comando **Ajustes de Subs Usage** en la paleta) con una fila **Buscar actualizaciones**. Solo se ejecuta a demanda: nunca comprueba al arrancar. En Linux permite descargar el zip fijo de la release y `SHA256SUMS`, verificar el hash y el contenido del paquete, pedir confirmación, hacer copia de seguridad del plugin instalado, ejecutar el instalador y restaurar la copia si falla. En otras plataformas solo ofrece las notas de la versión para instalar a mano. Tras instalar hay que reiniciar OpenCode/Rune y aceptar **Enable** de nuevo.
 - **Internacionalización** — Catálogos `en`/`es` paritarios, con números, fechas y cuentas atrás formateados según el idioma del host.
 
 ### Proveedores
@@ -116,7 +117,7 @@ El instalador copia el payload de runtime (`package.json`, `src/`, `gui/`, `LICE
 
 Reinicia OpenCode / Rune. La primera vez Rune mostrará **«Enable plugin "Subs Usage"?»**: acepta **Enable**.
 
-- El plugin GUI solo declara la capability `server-write`, necesaria para `Server.RpcAsync`; no pide `network`, `process` ni `secrets`.
+- El plugin GUI declara `server-write` (necesaria para `Server.RpcAsync`), `network` (solo la comprobación manual de actualizaciones y la descarga fija de la release, nunca al arrancar) y `process` (solo los comandos locales del actualizador en Linux: hash, unzip, backup e instalación). **No** pide `secrets`.
 - El consentimiento se liga al SHA-256 de `gui/`. Cualquier cambio en `gui/*` o una versión nueva vuelve a pedir **Enable**; los cambios solo en `src/` los recarga el servidor por watcher.
 - Comprobación aislada de la GUI: `bash scripts/validate.sh /ruta/a/opencode-dev`.
 - Para usar el fallback de Codex CLI (opcional), exporta `OPENCODE_SUBS_USAGE_CODEX_CLI=1` en el entorno del servidor/sidecar **antes** de arrancarlo; en un lanzador `.desktop` de Linux puedes añadirlo al `Exec` tras hacer copia de seguridad (ver [docs/INSTALL.md](docs/INSTALL.md)).
@@ -178,18 +179,29 @@ Abre una **sesión** (el slot `session.header` solo existe en la vista de sesió
 
 - **Hover** sobre un anillo: abre su popover debajo. Si mueves el puntero hacia el popover, sigue abierto; al salir del área se cierra con 0,25 s de retraso.
 - **Clic o Enter** sobre el anillo: alterna el popover. **Escape** o el cierre del host (scrim) lo cierra. Los atributos de foco/teclado están presentes, pero la activación por teclado no se pudo ejercitar con el harness headless.
-- **Anillo crítico:** punto rojo superpuesto. **Sin proveedores conectados:** anillo neutro discreto sin popover.
+- **Anillo crítico:** punto rojo superpuesto. **Anillo obsoleto:** anillo atenuado con punto ámbar; el popover muestra el aviso de datos obsoletos y la última hora de actualización. **Sin proveedores conectados:** anillo neutro discreto sin popover.
 - Las ventanas mostradas dependen del proveedor (ver la tabla de proveedores). En Gemini se muestra el peor bucket de cada tier como `Diario · Pro`, `Diario · Flash`, etc.; en Copilot la cuota premium como `Mensual` (o `Mensual · Chat` si solo hay datos de chat); Claude muestra `5h`, `Semanal`, opcionalmente `Semanal · <modelo>` y `Mensual · Créditos de uso`.
+
+### Actualizar el plugin desde Rune
+
+Abre **Ajustes → Subs Usage** (o ejecuta **Ajustes de Subs Usage** en la paleta de comandos) y usa la fila **Buscar actualizaciones**:
+
+1. **Comprobar** compara la versión instalada (`1.0.0`) con el `package.json` publicado. No se ejecuta nada al arrancar.
+2. Si hay una versión nueva en Linux, **Descargar** baja `opencode-subs-usage.zip` y `SHA256SUMS` de la última release y verifica el hash SHA-256, la seguridad del archivo y el manifiesto/ficheros obligatorios.
+3. **Listo para instalar** muestra la ruta de la copia de seguridad y espera a **Instalar**. **Cancelar** vuelve a «disponible» sin tocar nada. Si falla, se restauran los ficheros anteriores; si la restauración también falla, el aviso conserva la ruta de la copia para recuperarla a mano.
+4. Reinicia OpenCode (menú Restart o cerrar y reabrir Rune) y acepta otra vez **«Enable plugin "Subs Usage"?»**, porque el hash de confianza de `gui/` cambió.
+
+La copia se guarda en `<App.PluginDataDir()>/backups/<versión>-<timestamp>` (la ruta aparece en la fila de confirmación). La instalación in-app requiere la instalación por autodescubrimiento en `<config>/plugins/opencode-subs-usage` y herramientas estándar de Linux (`bash`, `base64`, `sha256sum`, `unzip`, `find`, `cp`, `mkdir`, `chmod`, `python3`). En Windows/macOS, o si se carga desde otro directorio, la fila ofrece el enlace a las notas de la versión para instalar a mano. Ver [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Seguridad y privacidad
 
-- **Credenciales solo en el servidor.** El servidor (`src/`) es el único proceso que lee credenciales con `ctx.integration.connection.active/resolve` y hace peticiones a los proveedores. La GUI (`gui/`) no usa `Secrets`, `/api/credential`, `Http.FetchAsync`, `Process` ni `Server.RequestAsync`; solo llama a `Server.RpcAsync("subs-usage", "get", …)` y declara la capability `server-write`.
+- **Credenciales solo en el servidor.** El servidor (`src/`) es el único proceso que lee credenciales con `ctx.integration.connection.active/resolve` y hace peticiones a los proveedores de cuota. La GUI (`gui/`) no usa `Secrets`, `/api/credential` ni `Server.RequestAsync`; los datos de cuota solo llegan por `Server.RpcAsync("subs-usage", "get", …)`. `Http.FetchAsync` y `Process` quedan limitados a los módulos del actualizador a demanda (URLs fijas de GitHub; comandos locales de hash/unzip/backup/instalación en Linux) y nunca se usan al arrancar.
 - **DTO saneado.** `src/dto.js` reconstruye cada objeto campo a campo con lista blanca y `src/rpc.js` lo valida con Standard Schema. Tokens, refresh tokens, API keys, emails, `orgID`, `accountID`, `clientID` y cuerpos de error de proveedores nunca salen del servidor ni se registran en logs.
 - **Resolución mínima de credenciales.** `active()` no refresca tokens. Solo se aceptan conexiones `type: "credential"`; las conexiones `env` o sin tipo válido se filtran y quedan `not-connected`. Las clasificaciones sin red de OpenAI se cachean 5 min por identidad de conexión.
 - **Ojo con `resolve()`.** Según la política de OpenCode, `connection.resolve()` **puede refrescar y persistir un OAuth caducado**. El plugin lo minimiza con TTL de 60 s, single-flight por proceso, caché de 5 min en los opt-in y sin `resolve()` cuando no hace falta, pero no promete que no provoque refrescos ni coordina varias ventanas/procesos del servidor.
-- **Red acotada.** URLs fijas, `redirect: "error"`, timeout de 10 s y tope de 256 KB aplicado **durante** la lectura (Content-Length + stream con cancelación/abort). Los errores 401/403, peticiones rechazadas y datos inválidos limpian el último dato bueno; solo los fallos transitorios (red, timeout, 5xx/408/425, 429) conservan `stale`.
-- **Opt-in y ficheros locales.** Claude/Gemini/Copilot no consultan red sin su flag ni leen ficheros de credenciales de sus CLIs. El fallback de Codex CLI es solo lectura con opt-in explícito, no refresca `auth.json` y puede mezclar cuentas. El único enlace externo que abre la GUI es `https://chatgpt.com/settings/usage` tras comprobar la URL exacta.
-- **Instalación segura por defecto.** `scripts/install.sh` es dry-run salvo `--apply`, no eleva privilegios, valida rutas sin seguir symlinks y solo modifica la carpeta del plugin. Rune pide **Enable** y liga el consentimiento al hash SHA-256 de `gui/`; no hay autoactualización.
+- **Red acotada.** URLs fijas, `redirect: "error"`, timeout de 10 s y tope de 256 KB aplicado **durante** la lectura (Content-Length + stream con cancelación/abort). Los errores 401/403, peticiones rechazadas y datos inválidos limpian el último dato bueno; solo los fallos transitorios (red, timeout, 5xx/408/425, 429) conservan `stale`. El actualizador usa URLs fijas propias de GitHub: GET de comprobación con timeout de 5 s y tope de 4096 bytes, y descarga con timeout de 60 s del zip fijo de la release y `SHA256SUMS` (≤ 64 MiB / 4 KiB).
+- **Opt-in y ficheros locales.** Claude/Gemini/Copilot no consultan red sin su flag ni leen ficheros de credenciales de sus CLIs. El fallback de Codex CLI es solo lectura con opt-in explícito, no refresca `auth.json` y puede mezclar cuentas. La GUI solo abre `https://chatgpt.com/settings/usage` (igualdad exacta) y URLs de notas bajo `https://github.com/javicordero/opencode-subs-usage/releases/`.
+- **Instalación y actualización seguras por defecto.** `scripts/install.sh` es dry-run salvo `--apply`, no eleva privilegios, valida rutas sin seguir symlinks y solo modifica la carpeta del plugin. Rune pide **Enable** y liga el consentimiento al hash SHA-256 de `gui/`; no hay autoactualización. El actualizador manual exige confirmación, verifica SHA-256 y el contenido del archivo/manifiesto, hace copia antes de sustituir y restaura si falla; la instalación in-app solo está en Linux.
 
 Más detalle en [docs/SECURITY.md](docs/SECURITY.md).
 
@@ -197,7 +209,8 @@ Más detalle en [docs/SECURITY.md](docs/SECURITY.md).
 
 - **Host:** contrato Psychoscript **1.21**, probado en **OpenCode Dev `0.0.0-dev-1481`** (Linux). No se garantiza compatibilidad con 1.20 ni con builds futuras sin verificar; `session.header`, `Popover` y `Server.RpcAsync` son APIs experimentales de una build `dev`.
 - **Plataformas verificadas:** solo Linux con Rune headless aislado (`--plugin-dir`/`--live`). No se ha probado en ventana real Wayland/X11, ni en Windows/macOS, ni con la app Rune real del usuario.
-- **Alcance de UI:** solo cabecera + popover. No hay página de ajustes, comando `/quota`, panel, actualizador in-app ni saldos/importes de créditos (solo porcentajes de cuota); tampoco anillos concéntricos por ventana. Las variantes por modelo solo aparecen como filas con scope (p. ej. `Semanal · Opus` o `Diario · Pro`).
+- **Alcance de UI:** cabecera + popover más la página de ajustes **Subs Usage** y el comando de paleta (comprobación/instalación manual de actualizaciones). No hay comando `/quota`, panel de cuota aparte ni saldos/importes de créditos (solo porcentajes de cuota); tampoco anillos concéntricos por ventana. Las variantes por modelo solo aparecen como filas con scope (p. ej. `Semanal · Opus` o `Diario · Pro`).
+- **Actualizador:** solo a demanda (sin comprobaciones al arrancar ni en segundo plano); descarga/instalación in-app solo en Linux y solo para la instalación autodescubierta en `<config>/plugins/opencode-subs-usage`; en el resto de casos ofrece el enlace a las notas de la versión. La verificación del hash depende del mismo origen HTTPS/GitHub (sin firma separada), requiere una release con `opencode-subs-usage.zip` y `SHA256SUMS`, y no se ha probado contra una release real de GitHub (cubierto con `Http`/`Process` simulados). La carpeta temporal de descarga no se limpia automáticamente; tras instalar hay que reiniciar y aceptar **Enable**.
 - **OpenAI:** token-sharing y API key no dan cuota; el login legacy dentro de Rune está pendiente de verificación en vivo; el fallback Codex CLI puede mezclar cuentas; la fila `Resets` real está pendiente (el payload real observado no traía créditos de reinicio y solo está cubierta con fixtures/capturas sintéticas).
 - **Claude, Gemini y GitHub Copilot:** sus endpoints remotos no se han verificado en vivo; son APIs internas/no documentadas y pueden cambiar. Gemini puede devolver `gemini-not-eligible` (Code Assist) o `gemini-ai-plan-usage-unavailable` (Google AI Ultra); Copilot no soporta GitHub Enterprise y puede devolver `copilot-unlimited-credits`, `copilot-plan-only` o `copilot-no-data`.
 - **Servidores remotos:** los plugins GUI se cargan solo desde el sidecar local del servidor; si el servidor activo es remoto, el plugin de servidor debe estar instalado en ese servidor para responder al RPC.
@@ -210,10 +223,10 @@ Lista completa en [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 ```bash
 npm ci            # instala solo typescript (devDependency)
 npm run check     # tsc --noEmit + node --test
-npm test          # solo node --test (80 tests en la salida actual)
+npm test          # solo node --test (164 tests en la salida actual)
 ```
 
-- Los tests usan `node:test` con mocks y fixtures sintéticos, sin red real ni credenciales: parseo de Go/wham/Anthropic/Gemini/Copilot, token-sharing/API key sin red, Codex CLI opt-in y caducidad, detección offline, flags opt-in, caché de 5 min, 429/`Retry-After`/`stale`, `http.js` (GET/POST, stream, límite de 256 KB, timeout), saneado del DTO, esquemas RPC, paridad i18n `en`/`es`, contrato estático contra `types/` y render/controlador GUI con mocks.
+- Los tests usan `node:test` con mocks y fixtures sintéticos, sin red real ni credenciales: parseo de Go/wham/Anthropic/Gemini/Copilot, token-sharing/API key sin red, Codex CLI opt-in y caducidad, detección offline, flags opt-in, caché de 5 min, 429/`Retry-After`/`stale`, `http.js` (GET/POST, stream, límite de 256 KB, timeout), saneado del DTO, esquemas RPC, paridad i18n `en`/`es`, contrato estático contra `types/`, render/controlador GUI con mocks y flujo/IO/render de ajustes del actualizador con servicios simulados.
 - `types/` contiene la copia congelada del contrato 1.21 del host.
 - `bash scripts/validate.sh /ruta/a/opencode-dev` hace un smoke headless aislado con `--plugin-dir` sobre una sesión fixture y comprueba que los dos anillos base (`openai`/`opencode-go`) quedan antes de `session-header-context` y sin iconos rechazados.
 - `python3 scripts/pack.py --output /ruta/a/pkg.zip --fixed-name` genera el zip determinista de runtime y, con `--fixed-name`, también `opencode-subs-usage.zip` y `SHA256SUMS`. El plugin no se distribuye en npm; estos archives están pensados para publicarse como release del repositorio.

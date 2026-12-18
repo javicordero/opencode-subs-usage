@@ -106,8 +106,12 @@ El DTO que sale por RPC (y el único que el renderer puede ver) tiene esta forma
 - `reason`: código estable (lista en `src/constants.js`); la GUI lo traduce con `reason.<code>`.
 - `providers`: puede contener los cinco IDs (`openai`, `opencode-go`, `anthropic`, `gemini`,
   `github-copilot`); los no conectados se devuelven con `status: "unavailable"` y
-  `reason: "not-connected"` y la GUI los oculta. Si no hay ninguno visible, la cabecera pinta un
-  anillo neutro discreto (`subs-usage-idle-anchor`, `aria.noProviders`).
+  `reason: "not-connected"` y la GUI los oculta (`isProviderVisible`). Es la única ocultación
+  automática: un proveedor conectado sin datos (opt-in apagado, API key, token-sharing o error)
+  sigue visible como anillo neutro y su motivo se explica en el popover. La lista es fija; no hay
+  ajuste ni variable de entorno para elegir qué proveedores se muestran. Si no hay ninguno
+  visible, la cabecera pinta un anillo neutro discreto (`subs-usage-idle-anchor`,
+  `aria.noProviders`).
 - `windows`: ordenadas por `fiveHour`, `daily`, `weekly`, `monthly` y, dentro de la misma
   clave, por `scope`; `label` es una etiqueta canónica (`5h`, `Daily`, `Weekly`, `Monthly`) que la
   GUI localiza por `key`. `scope` es opcional (string saneado, máx. 40, lista blanca) y permite
@@ -172,13 +176,17 @@ El DTO que sale por RPC (y el único que el renderer puede ver) tiene esta forma
 
 ### Manifest y capacidades
 
-`gui/plugin.toml`: `id = "opencode-subs-usage"`, nombre visible «Subs Usage», versión `0.2.0`,
-`contract = "1.21"`, `entry = "init.js"`, `capabilities = ["server-write"]`, `license = "MIT"`.
+`gui/plugin.toml`: `id = "opencode-subs-usage"`, nombre visible «Subs Usage», versión `1.0.0`,
+`contract = "1.21"`, `entry = "init.js"`,
+`capabilities = ["server-write", "network", "process"]`, `license = "MIT"`.
 `server-write` es obligatoria para `Server.RpcAsync` (comprobado en el spike: sin ella el host
-devuelve `does not declare required capability "server-write"`). No se declaran `network`,
-`process` ni `secrets` porque la GUI no los usa: toda la red y las credenciales de los proveedores
-(incluidos los opt-in nuevos) viven en el servidor. Cualquier cambio en `gui/*` (iconos, mapeo,
-popovers, catálogos) cambia el hash de confianza y Rune volverá a pedir Enable.
+devuelve `does not declare required capability "server-write"`). `network` y `process` se declaran
+solo para el actualizador in-app opcional y manual (ver «Ajustes y actualizador in-app»): la
+comprobación de versión y la descarga fija de la release, y los comandos locales de hash,
+extracción, copia e instalación en Linux. Nunca se llama a red ni a procesos al arrancar, y no se
+declara `secrets`: toda la red y las credenciales de cuota de los proveedores (incluidos los opt-in)
+siguen en el servidor. Cualquier cambio en `gui/*` (iconos, mapeo, popovers, catálogos, ajustes o
+actualizador) cambia el hash de confianza y Rune volverá a pedir Enable.
 
 ### Slot `session.header`
 
@@ -201,6 +209,9 @@ popovers, catálogos) cambia el hash de confianza y Rune volverá a pedir Enable
     título del popover (se eliminó el ternario duplicado de `popover.js`).
   - Si el proveedor está crítico/limitado, `ui.box` de 6×6 `fill: "status-danger"` con borde
     `bg-base` anclado arriba a la derecha.
+  - Si el proveedor está `stale` (último dato bueno tras fallo transitorio), el anillo baja a
+    `opacity: 0.65`, se añade un punto de 5×5 `fill: "status-warning"` abajo a la derecha y el
+    `aria-label` incluye «(last known data)»/«(últimos datos conocidos)».
 - Umbrales (restante): `> 30 %` sano (`status-success`), `≤ 30 %` aviso (`status-warning`),
   `≤ 10 %` o `limited` crítico (`status-danger`). `unavailable`/error/cargando usan `icon-weaker` y
   arco 0 (neutro).
@@ -222,7 +233,9 @@ popovers, catálogos) cambia el hash de confianza y Rune volverá a pedir Enable
   respuesta inesperada.
 - Al entrar con el puntero en un anillo (`onHover`, `entered: true`) se cancela cualquier cierre
   pendiente y se llama `Popover.Open({ id, anchorKey, triggerKey, side: "bottom", align: "end",
-  gap: 6, data: { provider } })`.
+  gap: 6, data: { provider } })`. Al abrir el popover (hover o clic/Enter) también se pide
+  `refresh(false, "open")`: el TTL de 60 s y el single-flight del servidor evitan red extra si los
+  datos siguen frescos, y los proveedores opt-in conservan su intervalo de 5 min.
 - Al salir del anillo se programa `Popover.Close()` con `task.delay(0.25, ...)` (segundos en la API
   `task.delay`). Con el popover abierto, el host monta un scrim `plugin-popover-scrim` de toda la
   ventana por encima de la cabecera: el anillo recibe un `hover/entered: false` espurio en cuanto el
@@ -286,7 +299,9 @@ popovers, catálogos) cambia el hash de confianza y Rune volverá a pedir Enable
   Si el servidor aún está activando el plugin (`rpc.unavailable`), se reintenta con backoff
   `1, 2, 4, 8, 15, 30 s` (acotado) y se muestra `error.rpcUnavailable` en el popover.
 - En éxito se programa el siguiente `get` a los 60 s. El servidor aplica su propio TTL de 60 s, así
-  que no se martillea el endpoint.
+  que no se martillea el endpoint. Abrir un popover (hover o clic/Enter) lanza además un
+  `get({ refresh: false })` no forzado si no hay otro en curso, para refrescar antes de mostrar si
+  el TTL ya caducó.
 - Se escucha `ctx.FocusChanged`: al perder foco se cancelan los timers; al recuperarlo se refresca y
   se reanuda el ciclo. También se escucha `Server.Connected` e `I18n.Changed`.
 - **Popover y limpieza**: un tick de 30 s (con señal propia `popoverChanged` para no reconstruir el
@@ -301,8 +316,56 @@ popovers, catálogos) cambia el hash de confianza y Rune volverá a pedir Enable
   un snapshot muestra «sin conexión» y si falta un proveedor base muestra error de respuesta
   inválida.
 - `Server.RpcAsync` solo se llama con la GUI conectada a un servidor live (en fixture devuelve «no
-  server» y se muestra el error saneado). No hay `Http.FetchAsync`, `Process`, `Secrets` ni
-  `/api/credential` en la GUI.
+  server» y se muestra el error saneado). La GUI no usa `Secrets` ni `/api/credential`; `Http` y
+  `Process` solo aparecen en los módulos del actualizador in-app (`gui/src/updates.js`,
+  `gui/src/update-flow.js` y `gui/src/update-io.js`), nunca en el controlador de cuota.
+
+### Ajustes y actualizador in-app
+
+- `gui/init.js` obtiene `App`, `Http`, `Process` y `Layout` de forma opcional (si faltan, los anillos
+  siguen funcionando). Con `App` y `AddSettingsPage` registra la página `subs-usage-settings`
+  («Subs Usage»), con la entrada `subs-usage-settings-updates` («Buscar actualizaciones» /
+  «Check for updates»), y con `Layout` registra el comando `settings` («Ajustes de Subs Usage» /
+  «Subs Usage Settings») en la paleta que llama a `Layout.OpenSettings("subs-usage-settings")`.
+  El render usa
+  `view.Memo("subs-usage-settings-page", settingsRev + locale + tema, …)`; `refreshSettings()`
+  incrementa `settingsRev` y dispara la señal `changed`.
+- `gui/src/updates.js` (sin estado): constante `LOCAL_VERSION = "1.0.0"` (los tests la cruzan con
+  `gui/plugin.toml` y `package.json`), URLs fijas de GitHub
+  (`raw.githubusercontent.com/javicordero/opencode-subs-usage/main/package.json`,
+  `releases/latest/download/opencode-subs-usage.zip`, `.../SHA256SUMS`, página de releases/tag),
+  comparación semver de tres partes (una pre-release no cuenta como más nueva) y `checkLatest`, que
+  hace un único GET de texto con timeout de 5 s y tope de 4096 bytes. Cualquier fallo se convierte
+  en un código neutro (`update.failed`), nunca en un cuerpo de error.
+- `gui/src/update-flow.js`: máquina de estados `idle → checking → (uptodate | available) →
+  downloading → verifying → ready → installing → done`, con `failed(reason)` en cualquier paso. Las
+  fases ocupadas rechazan una segunda acción (`update.busy`). `download()` exige `platform ===
+  "linux"`, comprueba las herramientas del sistema (si falta alguna falla con `deps` antes de
+  descargar), prepara una carpeta temporal por ejecución, descarga zip y sums (zip ≤ 64 MiB, sums ≤
+  4 KiB), verifica SHA-256 contra `SHA256SUMS`, rechaza entradas duplicadas, traversal, rutas
+  absolutas, backslashes, symlinks o árbol descomprimido > 256 MiB, extrae a `payload/`, valida que
+  `gui/plugin.toml` tenga `id = "opencode-subs-usage"` y la versión detectada, y exige
+  `package.json`, `gui/init.js`, `scripts/install.sh`, `src/server.js` y los directorios `src`,
+  `gui/src`, `gui/icons`, `gui/locales`. También exige que el plugin esté instalado en la raíz de
+  configuración (`<config>/plugins/opencode-subs-usage`, vía opción A) y calcula una ruta de backup
+  libre. `install()` vuelve a leer el manifiesto extraído, hace la copia de seguridad con `cp -a`,
+  ejecuta el `install.sh` extraído con `--source <stage> --data <configRoot> --force --apply` y, si
+  falla, restaura la copia (o informa `restore` conservando la ruta del backup). `cancel()` solo
+  está disponible en `ready` y vuelve a `available`.
+- `gui/src/update-io.js`: toda la E/S pasa por `Process.RunAsync` con argv/`$1` (nunca interpola
+  rutas en el shell). La raíz de configuración se resuelve con `bash` imitando `scripts/install.sh`
+  (`${XDG_CONFIG_HOME:-$HOME/.config}/opencode`, solo rutas absolutas); `pluginDir()` añade
+  `/plugins/opencode-subs-usage`; los backups van a `<App.PluginDataDir()>/backups/<versión>-<ISO>`
+  con sufijos `-2`, `-3`… si ya existen. `restore()` hace `chmod -R u+rwX` antes de `rm -rf` para
+  recuperar una carpeta 555/444; la instalación usa el `install.sh` del payload con `--apply`.
+- `gui/src/settings.js`: renderiza la fila con `ui.settingsRow`/`ui.settingsList` y botones
+  `Check`, `Download`, `Install`, `Cancel`, `Release notes` según la fase (textos en ambos locales,
+  motivo de fallo traducido o `unknown`). En fases ocupadas muestra un botón deshabilitado con
+  `loading`; en `ready`/`done`/`failed` usa `role: "alert"`. Cada acción se lanza con `task.spawn`
+  (el estado se actualiza y `refreshSettings()` redibuja); nada se ejecuta al renderizar. En
+  plataformas distintas de Linux no se ofrece descarga: se muestra el texto de plataforma y el
+  botón de notas. `openUpdateUrl` solo llama a `System.OpenExternal` para URLs que empiezan por
+  `https://github.com/javicordero/opencode-subs-usage/releases/`.
 
 ### Internacionalización
 
@@ -318,9 +381,12 @@ popovers, catálogos) cambia el hash de confianza y Rune volverá a pedir Enable
 - `scripts/install.sh`: copia el payload de runtime a
   `${XDG_CONFIG_HOME:-$HOME/.config}/opencode/plugins/opencode-subs-usage` o a
   `<--data DIR>/plugins/<id>`. **Dry-run por defecto**; `--apply` para escribir; `--force` actualiza
-  in-place y limpia ficheros obsoletos solo dentro de la carpeta del plugin.
+  in-place y limpia ficheros obsoletos solo dentro de la carpeta del plugin. El actualizador in-app
+  reutiliza este script desde el payload extraído con `--source <stage> --data <configRoot> --force
+  --apply`.
 - `scripts/pack.py`: zip determinista con el set de runtime, `--fixed-name` escribe también
-  `opencode-subs-usage.zip` y `SHA256SUMS`.
+  `opencode-subs-usage.zip` y `SHA256SUMS`; esos dos assets fijos son los que descarga y verifica el
+  actualizador in-app.
 - `scripts/validate.sh`: smoke headless aislado con `--plugin-dir` sobre sesión fixture.
 
 ## Decisiones y alternativas descartadas
@@ -337,7 +403,7 @@ popovers, catálogos) cambia el hash de confianza y Rune volverá a pedir Enable
 - **Proveedores nuevos opt-in**: la detección de conexiones activas es offline (`active()` sin
   `resolve()` ni red); las consultas de uso a Anthropic/Gemini/Copilot requieren flags explícitos
   en el entorno del servidor, caché de 5 min por proveedor (invalidada al cambiar la conexión) y
-  backoff de 429/Retry-After acotado a 5–60 min. La GUI
-  sigue sin capabilities de red/secretos y oculta los proveedores no conectados.
+  backoff de 429/Retry-After acotado a 5–60 min. La GUI no usa `secrets`, oculta los proveedores no
+  conectados y limita `network`/`process` al actualizador in-app manual.
 - **Sin JSX/React ni build**: Psychoscript usa `require("@opencode/ui")` y nodos declarativos; no
   hay `dist/gui-experimental.cjs` ni Vite. `dist/` está ignorado salvo que se ejecute `pack.py`.

@@ -61,8 +61,11 @@ Al arrancar Rune con el plugin descubierto (opción A o B), aparece una sola vez
 
 - Origen: **Package** (se sirve desde `GET /api/plugin/gui?id=opencode-subs-usage` del sidecar
   local).
-- Capability solicitada: `server-write` (enviar acciones/mutaciones al servidor OpenCode; es la
-  necesaria para `Server.RpcAsync`). No pide `process`, `network`, `secrets` ni acceso a ficheros.
+- Capabilities solicitadas: `server-write` (enviar acciones/mutaciones al servidor OpenCode; es la
+  necesaria para `Server.RpcAsync`), `network` (solo la comprobación manual de actualizaciones y la
+  descarga verificada de la release, nunca al arrancar) y `process` (solo los comandos locales del
+  actualizador en Linux: hash, unzip, backup e instalador). No pide `secrets` ni acceso general a
+  ficheros/workspace.
 - Pulsar **Enable**. «Not now» lo pospone; el plugin no se ejecuta hasta aceptar.
 - El consentimiento se guarda en `$XDG_DATA_HOME/rune-opencode/opencode.sqlite`
   (`plugin_trust`, hash SHA-256 de los ficheros de `gui/`). Cualquier edición de `gui/*`, versión
@@ -72,6 +75,42 @@ Al arrancar Rune con el plugin descubierto (opción A o B), aparece una sola vez
 Para desarrollo/iteración se puede cargar la GUI sin trust con
 `opencode-dev --plugin-dir /ruta/al/repo/gui` (tier Dev), pero el RPC seguirá necesitando el plugin
 de servidor activo en un servidor OpenCode; por eso no sirve como instalación de usuario final.
+
+## Actualizar desde Rune (in-app)
+
+El plugin añade una página de ajustes **«Subs Usage»** (y el comando **«Ajustes de Subs Usage»** /
+«Subs Usage Settings» en la paleta) con una fila **«Buscar actualizaciones»** / «Check for updates».
+La comprobación es siempre manual: no se ejecuta al arrancar ni consulta GitHub en segundo plano.
+
+1. Pulsa **Comprobar**. Compara `package.json` de la rama `main` del repositorio con la versión
+   instalada (constante `1.0.0` sincronizada con `gui/plugin.toml` y `package.json`).
+2. Si hay una versión nueva en Linux, pulsa **Descargar `<versión>`**. Se descargan el zip fijo
+   `opencode-subs-usage.zip` y `SHA256SUMS` de la última release, se comprueba el SHA-256, se
+   rechazan entradas duplicadas, rutas con traversal/absolutas/backslashes, symlinks, árboles
+   demasiado grandes y manifiestos/ficheros obligatorios que no cuadren con la versión publicada.
+3. En **«Listo para instalar…»** se muestra la ruta de la copia de seguridad. Pulsa **Instalar
+   `<versión>`** para confirmar. Antes de sustituir la carpeta se copia la instalación actual en el
+   directorio de datos del plugin de Rune:
+   `<App.PluginDataDir()>/backups/<versión>-<timestamp>` (la ruta exacta se muestra en la propia
+   fila). Si el instalador falla se restaura la copia; si la restauración también falla, el aviso
+   conserva la ruta de la copia para recuperarla a mano. **Cancelar** vuelve al estado «disponible»
+   sin tocar nada.
+4. Reinicia OpenCode (menú **Restart** o cerrar y volver a abrir Rune) y acepta de nuevo el aviso
+   **Enable plugin "Subs Usage"?**: el hash de confianza de `gui/` cambia con la nueva versión.
+
+Condiciones y límites:
+
+- Solo Linux implementa descarga e instalación desde la app; en Windows/macOS/otros la fila ofrece
+  **Notas de la versión** para instalar manualmente desde la página de releases.
+- Requiere que el plugin esté instalado por autodescubrimiento en
+  `${XDG_CONFIG_HOME:-$HOME/.config}/opencode/plugins/opencode-subs-usage` (opción A). Si se carga
+  desde otro directorio (opción B), la fila responde que el plugin no está instalado en el perfil.
+- Usa herramientas estándar de Linux (`bash`, `base64`, `sha256sum`, `unzip`, `find`, `cp`, `mkdir`,
+  `chmod`, `python3`); si falta alguna falla antes de descargar.
+- Los enlaces de notas se abren solo si la URL empieza por
+  `https://github.com/javicordero/opencode-subs-usage/releases/`.
+- Si la release aún no publica `opencode-subs-usage.zip` o `SHA256SUMS`, la comprobación puede
+  detectar versión nueva pero la descarga/verificación fallará con un motivo neutro.
 
 ## Variable de entorno en el lanzador de Rune (fallback Codex CLI)
 
@@ -107,7 +146,9 @@ Exec=/usr/bin/env OPENCODE_SUBS_USAGE_CODEX_CLI=1 /ruta/a/OpenCode-Dev.AppImage 
   Claude, Gemini o GitHub Copilot); los no conectados se ocultan y, si no hay ninguno conectado, se
   muestra un anillo neutro discreto. Los proveedores nuevos detectan la conexión sin red, pero su
   consulta de uso requiere los flags opt-in de [PROVIDERS.md](PROVIDERS.md). Hover sobre cada anillo
-  abre su popover.
+  abre su popover. En Ajustes debe aparecer la página **Subs Usage** con la fila **Buscar
+  actualizaciones** en estado inicial («Comprobar»); al pulsar Comprobar hace una única petición
+  manual y nunca se ejecuta al arrancar.
 - Sin tocar el perfil real (aislado):
 
   ```bash
@@ -124,9 +165,11 @@ Exec=/usr/bin/env OPENCODE_SUBS_USAGE_CODEX_CLI=1 /ruta/a/OpenCode-Dev.AppImage 
 
 - Opción A: borrar `<config>/plugins/opencode-subs-usage/` (y reiniciar).
 - Opción B: quitar la ruta de `plugins` en `opencode.json` (y reiniciar).
-- Datos/trust: Rune guarda el trust en su SQLite; no hace falta tocar `plugin-data` (el plugin no
-  guarda datos propios en disco). Si se reinstala con el mismo hash puede no volver a preguntar; si
-  se quiere forzar, cambiar versión/hash o gestionar el plugin desde Settings › Extensions › Plugins.
+- Datos/trust: Rune guarda el trust en su SQLite. El plugin no guarda datos propios salvo las copias
+  de seguridad que crea el actualizador in-app en `<App.PluginDataDir()>/backups/`; se pueden
+  borrar a mano si ya no se necesitan. Si se reinstala con el mismo hash puede no volver a
+  preguntar; si se quiere forzar, cambiar versión/hash o gestionar el plugin desde Settings ›
+  Extensions › Plugins.
 
 ## Notas sobre el nombre y publicación
 
