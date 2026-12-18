@@ -29,8 +29,6 @@ Sin salir de OpenCode. Sin abrir otras pestañas. Sin copiar tokens al renderer.
 
 ![Anillos y popover de OpenCode Go en la cabecera de sesión](docs/screenshots/session-header-go-popover.png)
 
-![Subs Usage demo](docs/media/subs-usage-demo.gif)
-
 <p align="center"><sub><a href="docs/media/subs-usage-demo.mp4">Ver la demostración de 25 segundos con sonido (MP4)</a></sub></p>
 
 <p align="center"><sub>Demo grabada con datos sintéticos de ejemplo, sin credenciales reales.</sub></p>
@@ -149,6 +147,18 @@ Vías para ver cuota real:
 
 1. **OAuth legacy de Codex en Rune (recomendada).** Ve a **Settings › Providers › OpenAI** y elige **Codex device code (legacy)** (o **Codex browser (legacy)**) y asegúrate de que esa conexión queda **activa**. El plugin solo usa la conexión activa de OpenCode y no cambia de cuenta silenciosamente. Esta vía está soportada y cubierta con mocks/fixtures; el login real dentro de Rune sigue pendiente de verificación en vivo.
 2. **Fallback Codex CLI (opt-in, solo lectura).** Instala Codex CLI, ejecuta `codex login` y arranca Rune/servidor con `OPENCODE_SUBS_USAGE_CODEX_CLI=1`. **Riesgo:** puede mostrar la cuota de la cuenta con la que hiciste `codex login` aunque la conexión activa de OpenCode sea token-sharing, API key u otra cuenta, porque el plugin no puede comparar cuentas. Verificado en vivo el 2026-12-17 con `@openai/codex` `0.178.0` en un perfil aislado: RPC `status: "ok"` con `5h` (~1 % restante) y `Weekly` (~49 %), y captura real arriba.
+
+También puedes conectar Codex desde la CLI de OpenCode, contra el mismo servicio que usa Rune (usa el binario de tu instalación: `opencode` u `opencode-cli`):
+
+```bash
+opencode auth login openai --method chatgpt-browser   # o --method chatgpt-headless
+opencode auth list                                   # comprobar la conexión creada
+opencode auth switch openai                          # dejarla activa si hace falta
+```
+
+- `chatgpt-headless` usa device code en `https://auth.openai.com/codex/device`. Si tu cuenta de ChatGPT tiene desactivado el inicio de sesión por código de dispositivo para Codex, la página avisa de que lo habilites en los ajustes de seguridad y no deja continuar: actívalo o usa `chatgpt-browser`.
+- `chatgpt-browser` abre el OAuth en el navegador con callback en `localhost:1455` (o `1457`): el puerto debe estar libre.
+- Si el servidor de OpenCode se reinicia a mitad del flujo, la autorización falla con `ECONNREFUSED`; repite el comando.
 
 Pasos exactos, advertencias y límites en [docs/OPENAI.md](docs/OPENAI.md).
 

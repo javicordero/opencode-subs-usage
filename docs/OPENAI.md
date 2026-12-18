@@ -126,6 +126,20 @@ Rune (revisa `--help` y las opciones `--server`/`--standalone` antes). Si no, po
 o escribir la credencial en otro perfil/servicio distinto del que usa Rune. La UI de Rune es más
 segura para evitar ese riesgo. Tras el login, comprueba que la conexión legacy queda activa.
 
+Notas comprobadas el 2026-12-18 con la CLI de OpenCode (el binario puede llamarse `opencode` u
+`opencode-cli` según la instalación):
+
+- `chatgpt-headless` muestra un código de un solo uso para `https://auth.openai.com/codex/device`.
+  Si la cuenta tiene desactivado el inicio de sesión por código de dispositivo para Codex (Excel,
+  PowerPoint y Word), la página lo indica y no permite continuar; se habilita en los ajustes de
+  seguridad de ChatGPT o se usa `chatgpt-browser`.
+- `chatgpt-browser` abre OAuth con callback en `localhost:1455` (o `1457`) y espera la
+  autorización en el navegador; comprueba antes que el puerto esté libre.
+- Si el servidor de fondo se reinicia mientras esperas, el flujo falla con `ECONNREFUSED`: vuelve
+  a lanzar el login.
+- `auth list` muestra las conexiones guardadas y `auth switch openai` cambia la cuenta activa
+  (sin argumentos abre un selector de cuentas).
+
 ## 5. Alternativa: Codex CLI + fallback opt-in del plugin
 
 No toca las credenciales de OpenCode: usa el `auth.json` de Codex CLI en **solo lectura**.

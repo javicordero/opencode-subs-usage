@@ -29,8 +29,6 @@ Without leaving OpenCode. Without opening other tabs. Without copying tokens int
 
 ![OpenCode Go rings and popover in the session header](docs/screenshots/session-header-go-popover.png)
 
-![Subs Usage demo](docs/media/subs-usage-demo.gif)
-
 <p align="center"><sub><a href="docs/media/subs-usage-demo.mp4">Watch the 25-second demo with sound (MP4)</a></sub></p>
 
 <p align="center"><sub>Demo recorded with synthetic sample data, no real credentials.</sub></p>
@@ -149,6 +147,18 @@ Ways to see real quota:
 
 1. **Legacy Codex OAuth in Rune (recommended).** Go to **Settings › Providers › OpenAI** and choose **Codex device code (legacy)** (or **Codex browser (legacy)**) and make sure that connection is **active**. The plugin only uses OpenCode's active connection and does not silently switch accounts. This path is supported and covered by mocks/fixtures; the real login inside Rune is still pending live verification.
 2. **Codex CLI fallback (opt-in, read-only).** Install Codex CLI, run `codex login` and start Rune/server with `OPENCODE_SUBS_USAGE_CODEX_CLI=1`. **Risk:** it may show the quota of the account you used for `codex login` even if OpenCode's active connection is token-sharing, an API key or another account, because the plugin cannot compare accounts. Verified live on 2026-12-17 with `@openai/codex` `0.178.0` in an isolated profile: RPC `status: "ok"` with `5h` (~1 % remaining) and `Weekly` (~49 %), and the real screenshot above.
+
+You can also connect Codex from the OpenCode CLI, against the same service Rune uses (use your installation's binary: `opencode` or `opencode-cli`):
+
+```bash
+opencode auth login openai --method chatgpt-browser   # or --method chatgpt-headless
+opencode auth list                                   # check the created connection
+opencode auth switch openai                          # make it active if needed
+```
+
+- `chatgpt-headless` uses device code at `https://auth.openai.com/codex/device`. If your ChatGPT account has device sign-in disabled for Codex, the page tells you to enable it in security settings and won't let you continue: enable it or use `chatgpt-browser`.
+- `chatgpt-browser` opens OAuth in the browser with a callback on `localhost:1455` (or `1457`): the port must be free.
+- If the OpenCode server restarts mid-flow, authorization fails with `ECONNREFUSED`; rerun the command.
 
 Exact steps, warnings and limits are in [docs/OPENAI.md](docs/OPENAI.md).
 
