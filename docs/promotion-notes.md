@@ -2,12 +2,9 @@
 
 Notas por subreddit para futuros anuncios. Sin secretos ni datos personales.
 
-## r/betatests
-- El título debe llevar una categoría: `[opportunity]`, `[strategy]`, `[heads up]`, `[question]` o `[suggestion]`. Para lanzamientos que buscan testers, `[opportunity]`.
-- La wiki (https://www.reddit.com/r/betatests/wiki/index/) pide: describir en claro qué hace el producto, indicar qué es y en qué plataformas probarlo, añadir un enlace para probarlo y terminar con 2-3 preguntas concretas de feedback (no «any feedback?»).
-- Requisitos de cuenta: al menos 24 h de antigüedad y 2 de karma combinado.
-- Sin flair obligatorio.
-- Un post con título sin categoría puede ser retirado por AutoModerator; comprobar el permalink ~1 minuto después de publicar.
+## r/betatests — NO USABLE
+- **No volver a publicar aquí.** Los posts de Subs Usage fueron retirados/eliminados por moderación (dos intentos, el segundo con la categoría `[opportunity]` en el título, descripción clara, enlaces y preguntas concretas). El último se borró manualmente el 2026-12-18.
+- Contexto por si se reconsidera en el futuro: el título debe llevar una categoría (`[opportunity]`, `[strategy]`, `[heads up]`, `[question]`, `[suggestion]`); la wiki pide describir el producto, plataformas, un enlace y 2-3 preguntas concretas; la cuenta necesita ≥24 h y ≥2 de karma combinado. Sin flair obligatorio.
 
 ## r/opencode
 - Sin flair disponible. Acepta post con imagen/GIF y cuerpo completo.
