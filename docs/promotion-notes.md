@@ -42,3 +42,17 @@ Notas por subreddit para futuros anuncios. Sin secretos ni datos personales.
 ## Notas generales
 - Buscar siempre la comunidad exacta: hay subs que comparten prefijo (p. ej. `buildinpublic` vs `buildinpublic_2026`, `IMadeThis` vs `IMadeThisSong`).
 - El composer de Reddit a veces borra el título al subir media: rellenarlo al final y verificar el valor antes de pulsar Post.
+
+## Campaña de reintento 2026-12-18 (posts y megathreads)
+- **r/AgentsOfAI** — flair `I Made This 🤖` (obligatorio). Publicado; cuerpo sin enlaces y comentario propio con repo+demo.
+- **r/alphaandbetausers** — sin flair disponible. Publicado con el cuerpo completo.
+- **r/indiebiz** — sin flair disponible. Publicado con prefijo `[INTRO]` en el título.
+- **r/SaasDevelopers** — sin flair disponible. Publicado.
+- **r/roastmystartup** — sin flair. Filtrado por Reddit (`removed_by_category=reddit`, no aparece en /new/): no reintentar en bucle, igual que la vez anterior.
+- **r/ChatGPTCoding** — comentario en Weekly Project Feedback. Regla aprendida: el composer nuevo escapa los asteriscos de markdown en comentarios; para título en negrita, publicar/editar desde old.reddit.
+- **r/AI_Agents** — comentario en Weekly Thread: Project Display (miércoles). Publicado desde old.reddit.
+- **r/opensource** — comentario en New Project Showcase (semanal). Pide plantilla: nombre, enlace directo al source, licencia (MIT), descripción/beneficios. Sin flair.
+- **r/LocalLLaMA** — pendiente: sin megathread activo de Bi-Weekly Project Showcase (solo Best LLMs/VLMs/Audio fijados).
+- **r/selfhosted** — comentario en New Project Megathread (semanal, viernes). Plantilla: Project Name, Repo, Description, Deployment, AI Involvement.
+- **r/SomebodyMakeThis** — comentario en Creator Showcase (mensual). Gratis; no se admiten promociones de pago.
+- **r/github** — comentario en Self-Promotion Megathread recurrente.
