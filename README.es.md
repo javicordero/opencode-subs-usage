@@ -27,11 +27,11 @@ Por eso nace **Subs Usage**: un anillo discreto por cada proveedor conectado en 
 
 Sin salir de OpenCode. Sin abrir otras pestañas. Sin copiar tokens al renderer.
 
-![Subs Usage demo](docs/media/subs-usage-demo.gif)
+[![Cinco pestañas de uso se encogen hasta ser cinco anillos en la cabecera de OpenCode; al pasar por cada uno se ve lo que queda y cuándo se reinicia](docs/media/demo-es.webp)](https://raw.githubusercontent.com/javicordero/opencode-subs-usage/main/docs/media/demo-es.mp4)
 
-<p align="center"><sub><a href="docs/media/subs-usage-demo.mp4">Ver la demostración de 25 segundos con sonido (MP4)</a></sub></p>
+<p align="center"><sub><a href="https://raw.githubusercontent.com/javicordero/opencode-subs-usage/main/docs/media/demo-es.mp4">Ver el vídeo con sonido</a> · 0:17 · MP4</sub></p>
 
-<p align="center"><sub>Demo grabada con datos sintéticos de ejemplo, sin credenciales reales.</sub></p>
+<p align="center"><sub>Recreación animada de la interfaz con datos de ejemplo, sin credenciales reales.</sub></p>
 
 > **Capturas.** Las capturas «reales» se tomaron en un perfil aislado (HOME/XDG/`RUNE_DIRS_ROOT` temporales, servidor y puerto propios), sin tocar el perfil del usuario. Las marcadas como «sintéticas» proceden de un fixture local sin credenciales para enseñar estados que la cuenta de prueba no tenía en ese momento.
 

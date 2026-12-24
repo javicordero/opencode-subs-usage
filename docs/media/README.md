@@ -4,11 +4,13 @@ Estado: **demo en vídeo generada y verificada** (2026-12-18).
 
 | Fichero | Formato | Duración | Resolución | Tamaño |
 | --- | --- | --- | --- | --- |
+| `demo.webp` y `demo-es.webp` | WebP animado, 12 fps, bucle infinito, sin audio. **Los que enseñan los README** | 17,5 s (210 fotogramas) | 800×450 | 2,1 MB cada uno |
+| `demo.mp4` y `demo-es.mp4` | MP4 H.264 High, 60 fps + AAC. Enlazados desde los README. Interfaz redibujada con datos de ejemplo | 17,5 s | 1920×1080 | 7 MB cada uno |
 | `subs-usage-demo.gif` | GIF animado, 12 fps, bucle infinito, sin audio | 25,0 s (300 fotogramas) | 960×540 | 2,65 MB (2,53 MiB) |
 | `subs-usage-demo.mp4` | MP4 H.264 High (yuv420p, 30 fps) + AAC LC 48 kHz estéreo 192 kbps | 25,0 s | 1920×1080 | 2,11 MB (2,02 MiB) |
 | `subs-usage-demo-poster.png` | PNG (fotograma en t=4,9 s) | — | 1920×1080 | 267 KB (261 KiB) |
 
-## Contenido
+## Contenido de la demo anterior (`subs-usage-demo.*`)
 
 - **Todo en inglés** (intro, barra de marca, capítulos, subtítulos, UI del host/mock y outro); sin
   mezcla de idiomas.

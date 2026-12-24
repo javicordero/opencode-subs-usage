@@ -27,11 +27,11 @@ That is why **Subs Usage** exists: a discreet ring for each connected provider i
 
 Without leaving OpenCode. Without opening other tabs. Without copying tokens into the renderer.
 
-![Subs Usage demo](docs/media/subs-usage-demo.gif)
+[![Five usage tabs shrink into five rings in the OpenCode header; hovering over each one shows what is left and when it resets](docs/media/demo.webp)](https://raw.githubusercontent.com/javicordero/opencode-subs-usage/main/docs/media/demo.mp4)
 
-<p align="center"><sub><a href="docs/media/subs-usage-demo.mp4">Watch the 25-second demo with sound (MP4)</a></sub></p>
+<p align="center"><sub><a href="https://raw.githubusercontent.com/javicordero/opencode-subs-usage/main/docs/media/demo.mp4">Watch the video with sound</a> · 0:17 · MP4</sub></p>
 
-<p align="center"><sub>Demo recorded with synthetic sample data, no real credentials.</sub></p>
+<p align="center"><sub>Animated recreation of the interface with sample data, no real credentials.</sub></p>
 
 > **Screenshots.** The "real" screenshots were captured in an isolated profile (temporary HOME/XDG/`RUNE_DIRS_ROOT`, own server and port), without touching the user's profile. Those marked as "synthetic" come from a local fixture with no credentials to show states the test account did not have at that moment.
 
