@@ -17,6 +17,11 @@
 </p>
 
 <p align="center">
+  <strong>¿Te gusta Subs Usage?</strong><br>
+  <a href="https://ko-fi.com/javicordero"><img alt="Apoya su desarrollo en Ko-fi" src="https://img.shields.io/badge/Apoya%20su%20desarrollo%20en%20Ko--fi-242424?style=flat&amp;logo=ko-fi&amp;logoColor=white" height="26"></a>
+</p>
+
+<p align="center">
   <a href="README.md">English</a> ·
   <a href="README.es.md">Español</a>
 </p>
